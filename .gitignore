@@ -25,3 +25,5 @@ CopyAMI.sh
 PublicAMI.sh
 /Android_ASTC
 ClearAMI.sh
+/awsTemplate_LambdaFunction/zipped
+/awsTemplate_AppSync_Resolver/dist

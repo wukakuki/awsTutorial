@@ -6,16 +6,15 @@ Parameters:
         Description: Prefix of resource name
         Default: awstutorial
         Type: String
-    UGCWithSteamPartTemplateUrl:
-        Description: Url of the cloud formation template for cognito, cloudwatch
-            log  group, S3 resources.
+    BuildsBucketDomainName:
+        Description: Domain name of builds bucket. Get it from awsTutorials-Builds stack output 1:Builds-Bucket-Domain-Name
         Type: String
-        Default: https://aws-plugin-public-resource.s3.ap-northeast-2.amazonaws.com/cloudformation+templates/awsTemplate_UGC_Steam.yaml
-    UGCPartTemplateUrl:
-        Description: Url of the cloud formation template for cognito, cloudwatch
-            log  group, S3 resources.
+        Default: awstutorial-builds-ap-northeast-2.s3.amazonaws.com
+    BuildsBucketName:
+        Description: Name of builds bucket. Get it from awsTutorials-Builds stack output 2:Builds-Bucket-Name
         Type: String
-        Default: https://aws-plugin-public-resource.s3.ap-northeast-2.amazonaws.com/cloudformation+templates/awsTemplate_UGC.yaml
+        Default: awstutorial-builds-ap-northeast-2
+    
     UseSteamOAuth:
         Description: use steam oauth?
         Type: String
@@ -23,14 +22,16 @@ Parameters:
         AllowedValues:
             - 'true'
             - 'false'
-    SteamOAuthPartTemplateUrl:
-        Description: Url of the cloud formation template for steam oauth.
+    SteamAPIKey:
+        Description: Steam API Key for authentication
         Type: String
-        Default: https://aws-plugin-public-resource.s3.ap-northeast-2.amazonaws.com/cloudformation+templates/awsTemplate_SteamOAuth.yaml
-    SteamOAuthEC2InstanceType:
-        Description: ec2 instance type of the steam oauth server
+    SteamAPPId:
+        Description: Steam App ID for authentication
         Type: String
-        Default: t4g.nano
+    SteamIdentity:
+        Description: Steam Identity for authentication
+        Type: String
+        Default: 'awsTutorial'
     AuthCodeValidity:
         Description: auth code validity in seconds
         Type: Number
@@ -51,10 +52,50 @@ Parameters:
         Description: id token validity in seconds
         Type: Number
         Default: 3600
-    FriendSystemPartTemplateUrl:
-        Description: Url of the cloud formation template for friend system.
+    
+    DeployGameServer:
+        Description: Deploy gameserver to gamelift?
         Type: String
-        Default: https://aws-plugin-public-resource.s3.ap-northeast-2.amazonaws.com/cloudformation+templates/awsTemplate_FriendSystem.yaml
+        Default: 'false'
+        AllowedValues:
+            - 'true'
+            - 'localtest'
+            - 'false'
+    LocalTestId:
+        Description: Use to renew the auth token for local test. Update the main stack and change this value to get a new auth token.
+        Type: String
+        Default: 1
+    PrometheusWorkspaceArn:
+        Description: The Arn of the Prometheus workspace.
+        Type: String
+    GameServerBuildServerSdkVersion:
+        Description: The server sdk version of the game server build file.
+        Type: String
+        Default: 5.6.0
+    GameServerBuildVersion:
+        Description: Version of the game server build.
+        Type: String
+        Default: 1.0.0
+    GameServerLaunchPath:
+        Description: The launch path of the game server.
+        Type: String
+        Default: awsTutorial/Binaries/LinuxArm64/awsTutorialServer
+    GameLiftRegularGameSessionMaxPlayerNum:
+        Description: Max player number of the regular game
+        Type: Number
+        Default: 4
+    GameLiftPrivateGameSessionMaxPlayerNum:
+        Description: Max player number of the private game
+        Type: Number
+        Default: 20
+    GameServerS3Key:
+        Description: The key of the game server build file.
+        Type: String
+        Default: server_builds/LinuxArm64Server.zip
+    GameServerBuildObjectVersion:
+        Description: The version of the game server build file.
+        Type: String
+    
     DeployWebSocketMMO:
         Description: Deploy WebSocketMMO?
         Type: String
@@ -62,10 +103,10 @@ Parameters:
         AllowedValues:
             - 'true'
             - 'false'
-    WebSocketMMOPartTemplateUrl:
-        Description: Url of the cloud formation template for websocket mmo.
+    WebSocketMMOEC2InstanceType:
+        Description: ec2 instance type of the web socket mmo server
         Type: String
-        Default: https://aws-plugin-public-resource.s3.ap-northeast-2.amazonaws.com/cloudformation+templates/awsTemplate_WebSocketMMO.yaml
+        Default: t4g.nano
     JwksUpdateInterval:
         Description: Seconds between two jwks update
         Type: Number
@@ -141,7 +182,7 @@ Parameters:
     ManagerShardNumber:
         Description: the number of room and party manager shard. (should be equal to the number of vcpu to get best performance)
         Type: Number
-        Default: 16
+        Default: 4
     PrivatePartyPasscodeRefillThreshold:
         Description: when the number of available passcode in a private party is less than this value, the passcode will be refilled.
         Type: Number
@@ -162,10 +203,6 @@ Parameters:
         Description: the interval between two game session placement query.
         Type: Number
         Default: 5
-    WeaponIndex:
-        Description: the index name of weapon result index in dynamodb table.
-        Type: String
-        Default: 'byWeaponResult'
     WeaponRateUpdateInterval:
         Description: the interval between two weapon rate update.
         Type: Number
@@ -194,70 +231,39 @@ Parameters:
         Description: the default weapon id
         Type: String
         Default: 'dbc067bd-1cb0-4545-beee-eb070d9cf23f'
-    WebSocketMMOEC2InstanceType:
-        Description: ec2 instance type of the web socket mmo server
+    
+    UGCPartTemplateS3Key:
+        Description: S3 key of the cloud formation template for cognito, cloudwatch.
         Type: String
-        Default: t4g.nano
-    DeployGameServer:
-        Description: Deploy gameserver to gamelift?
+        Default: cloudformation_template/awsTemplate_UGC.yaml
+    FriendSystemPartS3Key:
+        Description: S3 key of the cloud formation template for friend system.
         Type: String
-        Default: 'false'
-        AllowedValues:
-            - 'true'
-            - 'false'
-    PrometheusWorkspaceArn:
-        Description: The Arn of the Prometheus workspace.
+        Default: cloudformation_template/awsTemplate_FriendSystem.yaml
+    WebSocketMMOPartS3Key:
+        Description: S3 key of the cloud formation template for websocket mmo.
         Type: String
-    GameLiftPartTemplateUrl:
-        Description: Url of the cloud formation template for gamelift resources.
+        Default: cloudformation_template/awsTemplate_WebSocketMMO.yaml
+    GameLiftPartS3Key:
+        Description: S3 key of the cloud formation template for gamelift resources.
         Type: String
-        Default: https://aws-plugin-public-resource.s3.ap-northeast-2.amazonaws.com/cloudformation+templates/awsTemplate_GameLift.yaml
-    GameServerBuildBucket:
-        Description: S3 bucket for storing game server build files.
+        Default: cloudformation_template/awsTemplate_GameLift.yaml
+    GameLiftLocalTestPartS3Key:
+        Description: S3 key of the cloud formation template for gamelift local test resources.
         Type: String
-        Default: awstutorial-builds-ap-northeast-2
-    GameServerBuildKey:
-        Description: The key of the game server build file.
+        Default: cloudformation_template/awsTemplate_GameLift_LocalTest.yaml
+    GameLiftLocalTestAuthTokenPartS3Key:
+        Description: S3 key of the cloud formation template for gamelift local test auth token resources.
         Type: String
-        Default: LinuxArm64Server.zip
-    GameServerBuildObjectVersion:
-        Description: The version of the game server build file.
+        Default: cloudformation_template/awsTemplate_GameLift_LocalTest_AuthToken.yaml
+    GameLiftLocalTestCredentialsPartS3Key:
+        Description: S3 key of the cloud formation template for gamelift local test credentials resources.
         Type: String
-        Default: B7rdibd3ZIuq_arlKtnjGPzJovGDZ2DN
-    GameServerBuildServerSdkVersion:
-        Description: The server sdk version of the game server build file.
+        Default: cloudformation_template/awsTemplate_GameLift_LocalTest_Credentials.yaml
+    MatchmakingPartS3Key:
+        Description: S3 key of the cloud formation template for Matchmaking resources.
         Type: String
-        Default: 5.4.0
-    GameServerBuildVersion:
-        Description: Version of the game server build.
-        Type: String
-        Default: 1.0.0
-    GameServerLaunchPath:
-        Description: The launch path of the game server.
-        Type: String
-        Default: awsTutorial/Binaries/LinuxArm64/awsTutorialServer
-    GameLiftRegularGameSessionMaxPlayerNum:
-        Description: Max player number of the regular game
-        Type: Number
-        Default: 4
-    GameLiftPrivateGameSessionMaxPlayerNum:
-        Description: Max player number of the private game
-        Type: Number
-        Default: 20
-    MatchmakingPartTemplateUrl:
-        Description: Url of the cloud formation template for Matchmaking resources.
-        Type: String
-        Default: https://aws-plugin-public-resource.s3.ap-northeast-2.amazonaws.com/cloudformation+templates/awsTemplate_Matchmaking.yaml
-    SteamAPIKey:
-        Description: Steam API Key for authentication
-        Type: String
-    SteamAPPId:
-        Description: Steam App ID for authentication
-        Type: String
-    SteamIdentity:
-        Description: Steam Identity for authentication
-        Type: String
-        Default: 'awsTutorial'
+        Default: cloudformation_template/awsTemplate_Matchmaking.yaml
 Conditions:
     ShouldUseSteamOAuth: !Equals
         - !Ref UseSteamOAuth
@@ -268,26 +274,182 @@ Conditions:
     ShouldDeployGameServer: !Equals
         - !Ref DeployGameServer
         - 'true'
+    ShouldDeployGameServerLocalTest: !Equals
+        - !Ref DeployGameServer
+        - 'localtest'
+    ShouldDeployMatchmaking: !Not
+        - !Equals
+            - !Ref DeployGameServer
+            - 'false'
     ShouldDeployWebSocketMMO: !Equals
         - !Ref DeployWebSocketMMO
         - 'true'
+    ShouldDeployWebSocketMMOStack: !Or
+        - !Condition ShouldUseSteamOAuth
+        - !Condition ShouldDeployWebSocketMMO
     ShouldDeployWebSocketMMOWithGameServer: !And
-        - !Condition ShouldDeployWebSocketMMO
-        - !Condition ShouldDeployGameServer
+        - !Condition ShouldDeployWebSocketMMOStack
+        - !Condition ShouldDeployMatchmaking
     ShouldDeployWebSocketMMOWithoutGameServer: !And
-        - !Condition ShouldDeployWebSocketMMO
+        - !Condition ShouldDeployWebSocketMMOStack
         - !Not
-            - !Condition ShouldDeployGameServer
+            - !Condition ShouldDeployMatchmaking
 Resources:
-    awsTutorialUGCStackSteam:
+    awsTutorialUGCStack:
         Type: AWS::CloudFormation::Stack
-        Condition: ShouldUseSteamOAuth
         Properties:
-            TemplateURL: !Ref UGCWithSteamPartTemplateUrl
+            TemplateURL: !Join
+                - ''
+                -   - 'https://'
+                    - !Ref BuildsBucketDomainName
+                    - '/'
+                    - !Ref UGCPartTemplateS3Key
             Parameters:
                 ResourceNamePrefix: !Ref ResourceNamePrefix
-                SteamOAuthPartTemplateUrl: !Ref SteamOAuthPartTemplateUrl
-                SteamOAuthEC2InstanceType: !Ref SteamOAuthEC2InstanceType
+                BuildsBucketName: !Ref BuildsBucketName
+            Tags:
+                -   Key: Usage
+                    Value: Youtube Streamer
+    awsTutorialGameLiftStack:
+        Type: AWS::CloudFormation::Stack
+        Condition: ShouldDeployGameServer
+        Properties:
+            TemplateURL: !Join
+                - ''
+                -   - 'https://'
+                    - !Ref BuildsBucketDomainName
+                    - '/'
+                    - !Ref GameLiftPartS3Key
+            Parameters:
+                ResourceNamePrefix: !Ref ResourceNamePrefix
+                BuildsBucketName: !Ref BuildsBucketName
+                PrometheusWorkspaceArn: !Ref PrometheusWorkspaceArn
+                GameServerBuildServerSdkVersion: !Ref GameServerBuildServerSdkVersion
+                GameServerBuildVersion: !Ref GameServerBuildVersion
+                GameServerLaunchPath: !Ref GameServerLaunchPath
+                GameServerS3Key: !Ref GameServerS3Key
+                GameServerBuildObjectVersion: !Ref GameServerBuildObjectVersion
+            Tags:
+                -   Key: Usage
+                    Value: Youtube Streamer
+    awsTutorialGameLiftLocalTestStack:
+        Type: AWS::CloudFormation::Stack
+        Condition: ShouldDeployGameServerLocalTest
+        Properties:
+            TemplateURL: !Join
+                - ''
+                -   - 'https://'
+                    - !Ref BuildsBucketDomainName
+                    - '/'
+                    - !Ref GameLiftLocalTestPartS3Key
+            Parameters:
+                ResourceNamePrefix: !Ref ResourceNamePrefix
+            Tags:
+                -   Key: Usage
+                    Value: Youtube Streamer
+    awsTutorialGameLiftLocalTestAuthTokenStack:
+        Type: AWS::CloudFormation::Stack
+        DependsOn:
+            - awsTutorialGameLiftLocalTestStack
+        Condition: ShouldDeployGameServerLocalTest
+        Properties:
+            TemplateURL: !Join
+                - ''
+                -   - 'https://'
+                    - !Ref BuildsBucketDomainName
+                    - '/'
+                    - !Ref GameLiftLocalTestAuthTokenPartS3Key
+            Parameters:
+                ResourceNamePrefix: !Ref ResourceNamePrefix
+                FleetId: !GetAtt awsTutorialGameLiftLocalTestStack.Outputs.awsTutorialLocalTestFleetId
+                FleetArn: !GetAtt awsTutorialGameLiftLocalTestStack.Outputs.awsTutorialLocalTestFleetArn
+                Location: !GetAtt awsTutorialGameLiftLocalTestStack.Outputs.awsTutorialLocalTestLocationName
+                BuildsBucketName: !Ref BuildsBucketName
+                LocalTestId: !Ref LocalTestId
+            Tags:
+                -   Key: Usage
+                    Value: Youtube Streamer
+    awsTutorialGameLiftLocalTestCredentialsStack:
+        Type: AWS::CloudFormation::Stack
+        DependsOn:
+            - awsTutorialGameLiftLocalTestStack
+        Condition: ShouldDeployGameServerLocalTest
+        Properties:
+            TemplateURL: !Join
+                - ''
+                -   - 'https://'
+                    - !Ref BuildsBucketDomainName
+                    - '/'
+                    - !Ref GameLiftLocalTestCredentialsPartS3Key
+            Parameters:
+                ResourceNamePrefix: !Ref ResourceNamePrefix
+                LocalTestId: !Ref LocalTestId
+            Tags:
+                -   Key: Usage
+                    Value: Youtube Streamer
+    awsTutorialMatchmaking:
+        Type: AWS::CloudFormation::Stack
+        Condition: ShouldDeployMatchmaking
+        Properties:
+            TemplateURL: !Join
+                - ''
+                -   - 'https://'
+                    - !Ref BuildsBucketDomainName
+                    - '/'
+                    - !Ref MatchmakingPartS3Key
+            Parameters:
+                ResourceNamePrefix: !Ref ResourceNamePrefix
+                BuildsBucketName: !Ref BuildsBucketName
+                CognitoUserPool: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolId
+                CognitoUserPoolArn: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolArn
+                CognitoUserPoolClient: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolClientId
+                GameLiftGameSessionQueueArn: !If
+                    - ShouldDeployGameServerLocalTest
+                    - !GetAtt awsTutorialGameLiftLocalTestStack.Outputs.awsTutorialLocalTestGameSessionQueueArn
+                    - !GetAtt awsTutorialGameLiftStack.Outputs.awsTutorialGameSessionQueueArn
+                GameLiftFleetInstanceRoleName: !If
+                    - ShouldDeployGameServerLocalTest
+                    - !GetAtt awsTutorialGameLiftLocalTestCredentialsStack.Outputs.awsTutorialLocalTestRoleName
+                    - !GetAtt awsTutorialGameLiftStack.Outputs.awsTutorialFleetInstanceRoleName
+                GameLiftFleetInstanceRoleArn: !If
+                    - ShouldDeployGameServerLocalTest
+                    - !GetAtt awsTutorialGameLiftLocalTestCredentialsStack.Outputs.awsTutorialLocalTestRoleArn
+                    - !GetAtt awsTutorialGameLiftStack.Outputs.awsTutorialFleetInstanceRoleArn
+            Tags:
+                -   Key: Usage
+                    Value: Youtube Streamer
+    awsTutorialFriendSystemStack:
+        Type: AWS::CloudFormation::Stack
+        Properties:
+            TemplateURL: !Join
+                - ''
+                -   - 'https://'
+                    - !Ref BuildsBucketDomainName
+                    - '/'
+                    - !Ref FriendSystemPartS3Key
+            Parameters:
+                ResourceNamePrefix: !Ref ResourceNamePrefix
+                BuildsBucketName: !Ref BuildsBucketName
+                CognitoUserPool: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolId
+                CognitoUserPoolArn: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolArn
+                CognitoUserPoolClient: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolClientId
+            Tags:
+                -   Key: Usage
+                    Value: Youtube Streamer
+    awsTutorialWebSocketMMOStackWithGameServer:
+        Type: AWS::CloudFormation::Stack
+        Condition: ShouldDeployWebSocketMMOStack
+        Properties:
+            TemplateURL: !Join
+                - ''
+                -   - 'https://'
+                    - !Ref BuildsBucketDomainName
+                    - '/'
+                    - !Ref WebSocketMMOPartS3Key
+            Parameters:
+                ResourceNamePrefix: !Ref ResourceNamePrefix
+                UseSteamOAuth: !Ref UseSteamOAuth
+                AddSupportedIdentityProvidersLambdaFunction: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialAddSupportedIdentityProvidersLambdaFunctionArn
                 SteamAPIKey: !Ref SteamAPIKey
                 SteamAPPId: !Ref SteamAPPId
                 SteamIdentity: !Ref SteamIdentity
@@ -296,104 +458,12 @@ Resources:
                 AccessTokenValidity: !Ref AccessTokenValidity
                 RefreshTokenValidity: !Ref RefreshTokenValidity
                 IdTokenValidity: !Ref IdTokenValidity
-            Tags:
-                -   Key: Usage
-                    Value: Youtube Streamer
-    awsTutorialUGCStack:
-        Type: AWS::CloudFormation::Stack
-        Condition: ShouldNotUseSteamOAuth
-        Properties:
-            TemplateURL: !Ref UGCPartTemplateUrl
-            Parameters:
-                ResourceNamePrefix: !Ref ResourceNamePrefix
-            Tags:
-                -   Key: Usage
-                    Value: Youtube Streamer
-    awsTutorialGameLiftStack:
-        Type: AWS::CloudFormation::Stack
-        Condition: ShouldDeployGameServer
-        Properties:
-            TemplateURL: !Ref GameLiftPartTemplateUrl
-            Parameters:
-                ResourceNamePrefix: !Ref ResourceNamePrefix
-                GameServerBuildBucket: !Ref GameServerBuildBucket
-                GameServerBuildKey: !Ref GameServerBuildKey
-                GameServerBuildObjectVersion: !Ref GameServerBuildObjectVersion
-                GameServerBuildServerSdkVersion: !Ref GameServerBuildServerSdkVersion
-                GameServerBuildVersion: !Ref GameServerBuildVersion
-                GameServerLaunchPath: !Ref GameServerLaunchPath
-                PrometheusWorkspaceArn: !Ref PrometheusWorkspaceArn
-            Tags:
-                -   Key: Usage
-                    Value: Youtube Streamer
-    awsTutorialMatchmaking:
-        Type: AWS::CloudFormation::Stack
-        Condition: ShouldDeployGameServer
-        DependsOn:
-            - awsTutorialUGCStack
-            - awsTutorialGameLiftStack
-        Properties:
-            TemplateURL: !Ref MatchmakingPartTemplateUrl
-            Parameters:
-                ResourceNamePrefix: !Ref ResourceNamePrefix
-                CognitoUserPool: !If
-                    - ShouldUseSteamOAuth
-                    - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoUserPoolId
-                    - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolId
-                CognitoUserPoolArn: !If
-                    - ShouldUseSteamOAuth
-                    - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoUserPoolArn
-                    - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolArn
-                CognitoUserPoolClient: !If
-                    - ShouldUseSteamOAuth
-                    - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoUserPoolClientId
-                    - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolClientId
-                GameLiftGameSessionQueueArn: !GetAtt awsTutorialGameLiftStack.Outputs.awsTutorialGameSessionQueueArn
-                GameLiftFleetInstanceRoleName: !GetAtt awsTutorialGameLiftStack.Outputs.awsTutorialFleetInstanceRoleName
-                WeaponIndex: !Ref WeaponIndex
-            Tags:
-                -   Key: Usage
-                    Value: Youtube Streamer
-    awsTutorialFriendSystemStack:
-        Type: AWS::CloudFormation::Stack
-        DependsOn: awsTutorialUGCStack
-        Properties:
-            TemplateURL: !Ref FriendSystemPartTemplateUrl
-            Parameters:
-                ResourceNamePrefix: !Ref ResourceNamePrefix
-                CognitoUserPool: !If
-                    - ShouldUseSteamOAuth
-                    - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoUserPoolId
-                    - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolId
-                CognitoUserPoolArn: !If
-                    - ShouldUseSteamOAuth
-                    - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoUserPoolArn
-                    - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolArn
-                CognitoUserPoolClient: !If
-                    - ShouldUseSteamOAuth
-                    - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoUserPoolClientId
-                    - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolClientId
-            Tags:
-                -   Key: Usage
-                    Value: Youtube Streamer
-    awsTutorialWebSocketMMOStackWithGameServer:
-        Type: AWS::CloudFormation::Stack
-        Condition: ShouldDeployWebSocketMMOWithGameServer
-        DependsOn:
-            - awsTutorialMatchmaking
-        Properties:
-            TemplateURL: !Ref WebSocketMMOPartTemplateUrl
-            Parameters:
-                ResourceNamePrefix: !Ref ResourceNamePrefix
-                GameServerDeployed: !Ref DeployGameServer
-                CognitoUserPool: !If
-                    - ShouldUseSteamOAuth
-                    - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoUserPoolId
-                    - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolId
-                CognitoUserPoolClient: !If
-                    - ShouldUseSteamOAuth
-                    - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoUserPoolClientId
-                    - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolClientId
+                GameServerDeployed: !If
+                    - ShouldDeployMatchmaking
+                    - 'true'
+                    - 'false'
+                CognitoUserPool: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolId
+                CognitoUserPoolClient: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolClientId
                 JwksUpdateInterval: !Ref JwksUpdateInterval
                 PositionUpdateInterval: !Ref PositionUpdateInterval
                 WeaponUpdateInterval: !Ref WeaponUpdateInterval
@@ -419,13 +489,37 @@ Resources:
                 PrivatePartyPasscodeRefillSize: !Ref PrivatePartyPasscodeRefillSize
                 PrivatePartyPasscodeLength: !Ref PrivatePartyPasscodeLength
                 GameSessionMaximumPlayerSessionCount: !Ref GameSessionMaximumPlayerSessionCount
-                GameSessionQueueName: !GetAtt awsTutorialGameLiftStack.Outputs.awsTutorialGameSessionQueueName
+                GameSessionQueueName: !If
+                    - ShouldDeployMatchmaking
+                    - !If
+                        - ShouldDeployGameServerLocalTest
+                        - !GetAtt awsTutorialGameLiftLocalTestStack.Outputs.awsTutorialLocalTestGameSessionQueueName
+                        - !GetAtt awsTutorialGameLiftStack.Outputs.awsTutorialGameSessionQueueName
+                    - ''
+                GameLiftGameSessionQueueArn: !If
+                    - ShouldDeployMatchmaking
+                    - !If
+                        - ShouldDeployGameServerLocalTest
+                        - !GetAtt awsTutorialGameLiftLocalTestStack.Outputs.awsTutorialLocalTestGameSessionQueueArn
+                        - !GetAtt awsTutorialGameLiftStack.Outputs.awsTutorialGameSessionQueueArn
+                    - ''
                 GameSessionPlacementQueryInterval: !Ref GameSessionPlacementQueryInterval
-                TeamAssignmentTableName: !GetAtt awsTutorialMatchmaking.Outputs.awsTutorialMatchmakingMatchTeamAssignmentTableName
-                TeamAssignmentTableArn: !GetAtt awsTutorialMatchmaking.Outputs.awsTutorialMatchmakingMatchTeamAssignmentTableArn
-                GameLiftGameSessionQueueArn: !GetAtt awsTutorialGameLiftStack.Outputs.awsTutorialGameSessionQueueArn
-                WeaponIndex: !Ref WeaponIndex
-                MatchmakingConfiguration: !GetAtt awsTutorialMatchmaking.Outputs.awsTutorialMatchmakingConfiguration
+                TeamAssignmentTableName: !If
+                    - ShouldDeployMatchmaking
+                    - !GetAtt awsTutorialMatchmaking.Outputs.awsTutorialMatchmakingMatchTeamAssignmentTableName
+                    - ''
+                TeamAssignmentTableArn: !If
+                    - ShouldDeployMatchmaking
+                    - !GetAtt awsTutorialMatchmaking.Outputs.awsTutorialMatchmakingMatchTeamAssignmentTableArn
+                    - ''
+                WeaponIndex: !If
+                    - ShouldDeployMatchmaking
+                    - !GetAtt awsTutorialMatchmaking.Outputs.awsTutorialWeaponIndex
+                    - ''
+                MatchmakingConfiguration: !If
+                    - ShouldDeployMatchmaking
+                    - !GetAtt awsTutorialMatchmaking.Outputs.awsTutorialMatchmakingConfiguration
+                    - ''
                 WeaponRateUpdateInterval: !Ref WeaponRateUpdateInterval
                 StartGameSemaphoreNumber: !Ref StartGameSemaphoreNumber
                 StartGameMatchmakingGateRangeMin: !Ref StartGameMatchmakingGateRangeMin
@@ -436,158 +530,248 @@ Resources:
             Tags:
                 -   Key: Usage
                     Value: Youtube Streamer
-    awsTutorialWebSocketMMOStackWithoutGameServer:
-        Type: AWS::CloudFormation::Stack
-        Condition: ShouldDeployWebSocketMMOWithoutGameServer
-        Properties:
-            TemplateURL: !Ref WebSocketMMOPartTemplateUrl
-            Parameters:
-                ResourceNamePrefix: !Ref ResourceNamePrefix
-                GameServerDeployed: !Ref DeployGameServer
-                CognitoUserPool: !If
-                    - ShouldUseSteamOAuth
-                    - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoUserPoolId
-                    - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolId
-                CognitoUserPoolClient: !If
-                    - ShouldUseSteamOAuth
-                    - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoUserPoolClientId
-                    - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolClientId
-                JwksUpdateInterval: !Ref JwksUpdateInterval
-                PositionUpdateInterval: !Ref PositionUpdateInterval
-                WeaponUpdateInterval: !Ref WeaponUpdateInterval
-                JoinPartyInterval: !Ref JoinPartyInterval
-                MinSendInvitationRate: !Ref MinSendInvitationRate
-                ManageTeamInterval: !Ref ManageTeamInterval
-                GetRoomsInterval: !Ref GetRoomsInterval
-                GetRoomLimit: !Ref GetRoomLimit
-                GetRoomLimitPeriod: !Ref GetRoomLimitPeriod
-                GroupOperationLimit: !Ref GroupOperationLimit
-                GroupOperationLimitPeriod: !Ref GroupOperationLimitPeriod
-                P2PInfoTransferLimit: !Ref P2PInfoTransferLimit
-                P2PInfoTransferLimitPeriod: !Ref P2PInfoTransferLimitPeriod
-                JoinRoomLimit: !Ref JoinRoomLimit
-                JoinRoomLimitPeriod: !Ref JoinRoomLimitPeriod
-                LeaveRoomLimit: !Ref LeaveRoomLimit
-                LeaveRoomLimitPeriod: !Ref LeaveRoomLimitPeriod
-                InvitationExpire: !Ref InvitationExpire
-                PartyMaximumRoomNumber: !Ref GameLiftRegularGameSessionMaxPlayerNum
-                PrivatePartyMaximumRoomNumber: !Ref GameLiftPrivateGameSessionMaxPlayerNum
-                ManagerShardNumber: !Ref ManagerShardNumber
-                PrivatePartyPasscodeRefillThreshold: !Ref PrivatePartyPasscodeRefillThreshold
-                PrivatePartyPasscodeRefillSize: !Ref PrivatePartyPasscodeRefillSize
-                PrivatePartyPasscodeLength: !Ref PrivatePartyPasscodeLength
-                GameSessionMaximumPlayerSessionCount: !Ref GameSessionMaximumPlayerSessionCount
-                GameSessionQueueName: ''
-                GameSessionPlacementQueryInterval: !Ref GameSessionPlacementQueryInterval
-                TeamAssignmentTableName: ''
-                TeamAssignmentTableArn: ''
-                GameLiftGameSessionQueueArn: ''
-                WeaponIndex: !Ref WeaponIndex
-                MatchmakingConfiguration: ''
-                WeaponRateUpdateInterval: !Ref WeaponRateUpdateInterval
-                StartGameSemaphoreNumber: !Ref StartGameSemaphoreNumber
-                StartGameMatchmakingGateRangeMin: !Ref StartGameMatchmakingGateRangeMin
-                StartGameMatchmakingGateRangeMax: !Ref StartGameMatchmakingGateRangeMax
-                PartyBackupTime: !Ref PartyBackupTime
-                SendRequestSizeThreshold: !Ref SendRequestSizeThreshold
-                DefaultWeaponId: !Ref DefaultWeaponId
-            Tags:
-                -   Key: Usage
-                    Value: Youtube Streamer
+Metadata:
+    AWS::CloudFormation::Interface:
+        ParameterGroups:
+            -   Label:
+                    default: "Basic"
+                Parameters:
+                    - ResourceNamePrefix
+                    - BuildsBucketDomainName
+                    - BuildsBucketName
+            -   Label:
+                    default: "Steam"
+                Parameters:
+                    - UseSteamOAuth
+                    - SteamAPIKey
+                    - SteamAPPId
+                    - SteamIdentity
+                    - AuthCodeValidity
+                    - DefaultTokenValidity
+                    - AccessTokenValidity
+                    - RefreshTokenValidity
+                    - IdTokenValidity
+            -   Label:
+                    default: "GameServer"
+                Parameters:
+                    - DeployGameServer
+                    - LocalTestId
+                    - GameServerS3Key
+                    - GameServerBuildObjectVersion
+                    - GameServerBuildServerSdkVersion
+                    - GameServerLaunchPath
+                    - GameLiftRegularGameSessionMaxPlayerNum
+                    - GameLiftPrivateGameSessionMaxPlayerNum
+                    - PrometheusWorkspaceArn
+            -   Label:
+                    default: "WebSocketMMO"
+                Parameters:
+                    - DeployWebSocketMMO
+                    - WebSocketMMOEC2InstanceType
+                    - JwksUpdateInterval
+                    - PositionUpdateInterval
+                    - WeaponUpdateInterval
+                    - JoinPartyInterval
+                    - MinSendInvitationRate
+                    - ManageTeamInterval
+                    - GetRoomsInterval
+                    - GetRoomLimit
+                    - GetRoomLimitPeriod
+                    - GroupOperationLimit
+                    - GroupOperationLimitPeriod
+                    - P2PInfoTransferLimit
+                    - P2PInfoTransferLimitPeriod
+                    - JoinRoomLimit
+                    - JoinRoomLimitPeriod
+                    - LeaveRoomLimit
+                    - LeaveRoomLimitPeriod
+                    - InvitationExpire
+                    - ManagerShardNumber
+                    - PrivatePartyPasscodeRefillThreshold
+                    - PrivatePartyPasscodeRefillSize
+                    - PrivatePartyPasscodeLength
+                    - GameSessionMaximumPlayerSessionCount
+                    - GameSessionPlacementQueryInterval
+                    - WeaponRateUpdateInterval
+                    - StartGameSemaphoreNumber
+                    - StartGameMatchmakingGateRangeMin
+                    - StartGameMatchmakingGateRangeMax
+                    - PartyBackupTime
+                    - SendRequestSizeThreshold
+                    - DefaultWeaponId
+            -   Label:
+                    default: "Resources"
+                Parameters:
+                    - UGCPartTemplateS3Key
+                    - FriendSystemPartS3Key
+                    - WebSocketMMOPartS3Key
+                    - GameLiftPartS3Key
+                    - MatchmakingPartS3Key
 Outputs:
     awsTutorialRegion:
         Description: AWS Region
         Value: !Ref AWS::Region
-    awsTutorialCognitoIdentityPoolId:
-        Description: Cognito Identity Pool ID
-        Value: !If
-            - ShouldUseSteamOAuth
-            - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoIdentityPoolId
-            - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoIdentityPoolId
-    awsTutorialCognitoUserPoolId:
-        Description: Cognito User Pool ID
-        Value: !If
-            - ShouldUseSteamOAuth
-            - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoUserPoolId
-            - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolId
+        Export:
+            Name: !Sub '01:Region'
+    awsTutorialCognitoUserPoolClientId:
+        Description: Cognito User Pool Client ID
+        Value: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolClientId
+        Export:
+            Name: !Sub '02:Client-Id'
     awsTutorialCognitoUserPoolClient:
         Description: Link to Cognito User Pool Client, copy client secret from this page
-        Value: !If
-            - ShouldUseSteamOAuth
-            - !Sub "https://${AWS::Region}.console.aws.amazon.com/cognito/v2/idp/user-pools/${awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoUserPoolId}/applications/app-clients/${awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoUserPoolClientId}/quick-setup-guide?region=${AWS::Region}"
-            - !Sub "https://${AWS::Region}.console.aws.amazon.com/cognito/v2/idp/user-pools/${awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolId}/applications/app-clients/${awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolClientId}/quick-setup-guide?region=${AWS::Region}"
+        Value: !Sub "https://${AWS::Region}.console.aws.amazon.com/cognito/v2/idp/user-pools/${awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolId}/applications/app-clients/${awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolClientId}/quick-setup-guide?region=${AWS::Region}"
+        Export:
+            Name: !Sub '03:Link-to-Cognito-User-Pool-Client'
+    awsTutorialCognitoUserPoolId:
+        Description: Cognito User Pool ID
+        Value: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolId
+        Export:
+            Name: !Sub '04:User-Pool-ID'
+    awsTutorialCognitoIdentityPoolId:
+        Description: Cognito Identity Pool ID
+        Value: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoIdentityPoolId
+        Export:
+            Name: !Sub '05:Identity-Pool-ID'
     awsTutorialCognitoUserPoolClientDomain:
         Description: Cognito User Pool Client domain
         Value: !If
             - ShouldUseSteamOAuth
-            - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialUserPoolDomain
-            - ''
-    awsTutorialCognitoUserPoolClientId:
-        Description: Cognito User Pool Client ID
-        Value: !If
-            - ShouldUseSteamOAuth
-            - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialCognitoUserPoolClientId
-            - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolClientId
-    awsTutorialSteamOAuthEC2InstanceIpAddress:
-        Description: The ip address of the Steam OAuth Server, add it to Whitelisted IPs of steam web api key management
-        Value: !If
-            - ShouldUseSteamOAuth
-            - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialSteamOAuthEC2InstanceIpAddress
-            - ''
+            - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolClientDomain
+            - '-'
+        Export:
+            Name: !Sub '06:Client-Domain'
+    awsTutorialCognitoUserPoolClientCallbackUrl:
+        Description: callback url of Cognito User Pool Client
+        Value: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialCognitoUserPoolClientCallbackUrl
+        Export:
+            Name: !Sub '07:Callback-Url'
     awsTutorialSteamOAuthHost:
         Description: The DNSName of the Steam OAuth Host
         Value: !If
             - ShouldUseSteamOAuth
-            - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialSteamOAuthHost
-            - ''
-    awsTutorialAliasId:
-        Condition: ShouldDeployGameServer
-        Description: GameLift Alias ID
-        Value: !GetAtt awsTutorialGameLiftStack.Outputs.awsTutorialAliasId
-    awsTutorialGameSessionQueueName:
-        Condition: ShouldDeployGameServer
-        Description: GameLift Game Session Queue Name
-        Value: !GetAtt awsTutorialGameLiftStack.Outputs.awsTutorialGameSessionQueueName
+            - !GetAtt awsTutorialWebSocketMMOStackWithGameServer.Outputs.awsTutorialWebSocketMMODNSName
+            - '-'
+        Export:
+            Name: !Sub '08:Steam-OAuth-Host'
+    awsTutorialSteamProviderName:
+        Description: Steam provider name
+        Value: !If
+            - ShouldUseSteamOAuth
+            - !GetAtt awsTutorialWebSocketMMOStackWithGameServer.Outputs.awsTutorialSteamProviderName
+            - '-'
+        Export:
+            Name: !Sub '09:Steam-OAuth-Host'
     awsTutorialUserGeneratedContentS3Bucket:
         Description: User Generated Content S3 Bucket
+        Value: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialUserGeneratedContentS3Bucket
+        Export:
+            Name: !Sub '10:User-Generated-Content-Bucket'
+    awsTutorialGameServerWebSocketUrl:
+        Description: Game Server WebSocket Url to communicate with gamelift server in local test
         Value: !If
-            - ShouldUseSteamOAuth
-            - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialUserGeneratedContentS3Bucket
-            - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialUserGeneratedContentS3Bucket
+            - ShouldDeployGameServerLocalTest
+            - !GetAtt awsTutorialGameLiftLocalTestAuthTokenStack.Outputs.awsTutorialGameLiftLocalTestGameLiftServiceSdkEndpoint
+            - '-'
+        Export:
+            Name: !Sub '11:Web-Socket-Url'
+    awsTutorialGameServerFleetId:
+        Description: Game Server Fleet ID
+        Value: !If
+            - ShouldDeployGameServerLocalTest
+            - !GetAtt awsTutorialGameLiftLocalTestStack.Outputs.awsTutorialLocalTestFleetId
+            - '-'
+        Export:
+            Name: !Sub '12:Fleet-Id'
+    awsTutorialGameServerHostId:
+        Description: Game Server Host ID
+        Value: !If
+            - ShouldDeployGameServerLocalTest
+            - !GetAtt awsTutorialGameLiftLocalTestAuthTokenStack.Outputs.awsTutorialGameLiftLocalTestComputeName
+            - '-'
+        Export:
+            Name: !Sub '13:Host-Id'
+    awsTutorialGameServerAuthToken:
+        Description: Game Server Auth Token
+        Value: !If
+            - ShouldDeployGameServerLocalTest
+            - !GetAtt awsTutorialGameLiftLocalTestAuthTokenStack.Outputs.awsTutorialGameLiftLocalTestAuthToken
+            - '-'
+        Export:
+            Name: !Sub '14:Auth-Token'
+    awsTutorialGameServerAccessKeyId:
+        Description: Game Server Access Key ID
+        Value: !If
+            - ShouldDeployGameServerLocalTest
+            - !GetAtt awsTutorialGameLiftLocalTestCredentialsStack.Outputs.awsTutorialGameLiftLocalTestAccessKeyId
+            - '-'
+        Export:
+            Name: !Sub '15:Access-Key-Id'
+    awsTutorialGameServerSecretKey:
+        Description: Game Server Secret Key
+        Value: !If
+            - ShouldDeployGameServerLocalTest
+            - !GetAtt awsTutorialGameLiftLocalTestCredentialsStack.Outputs.awsTutorialGameLiftLocalTestSecretAccessKey
+            - '-'
+        Export:
+            Name: !Sub '16:Secret-Key'
+    awsTutorialGameServerSecurityToken:
+        Description: Game Server Security Token
+        Value: !If
+            - ShouldDeployGameServerLocalTest
+            - !GetAtt awsTutorialGameLiftLocalTestCredentialsStack.Outputs.awsTutorialGameLiftLocalTestSessionToken
+            - '-'
+        Export:
+            Name: !Sub '17:Security-Token'
     awsTutorialLogGroupName:
         Description: Log Group Name
-        Value: !If
-            - ShouldUseSteamOAuth
-            - !GetAtt awsTutorialUGCStackSteam.Outputs.awsTutorialLogGroupName
-            - !GetAtt awsTutorialUGCStack.Outputs.awsTutorialLogGroupName
-    awsTutorialFriendSystemGraphQLHost:
-        Description: Friend System GraphQL Host
-        Value: !GetAtt awsTutorialFriendSystemStack.Outputs.awsTutorialFriendSystemGraphQLHost
+        Value: !GetAtt awsTutorialUGCStack.Outputs.awsTutorialLogGroupName
+        Export:
+            Name: !Sub '18:Log-Group'
     awsTutorialFriendSystemGraphQLEndpoint:
         Description: Friend System GraphQL Endpoint
         Value: !GetAtt awsTutorialFriendSystemStack.Outputs.awsTutorialFriendSystemGraphQLEndpoint
+        Export:
+            Name: !Sub '19:Friend-System-GraphQL-Endpoint'
     awsTutorialFriendSystemGraphQLRealtimeEndpoint:
         Description: Friend System GraphQL realtime Endpoint
         Value: !GetAtt awsTutorialFriendSystemStack.Outputs.awsTutorialFriendSystemGraphQLRealtimeEndpoint
+        Export:
+            Name: !Sub '20:Friend-System-GraphQL-Realtime-Endpoint'
+    awsTutorialFriendSystemGraphQLHost:
+        Description: Friend System GraphQL Host
+        Value: !GetAtt awsTutorialFriendSystemStack.Outputs.awsTutorialFriendSystemGraphQLHost
+        Export:
+            Name: !Sub '21:Friend-System-GraphQL-Host'
+    awsTutorialMatchmakingGraphQLEndpoint:
+        Condition: ShouldDeployMatchmaking
+        Description: Matchmaking GraphQL Endpoint
+        Value: !GetAtt awsTutorialMatchmaking.Outputs.awsTutorialMatchmakingGraphQLEndpoint
+        Export:
+            Name: !Sub '22:Matchmaking-GraphQL-Endpoint'
+    awsTutorialMatchmakingGraphQLHost:
+        Condition: ShouldDeployMatchmaking
+        Description: Matchmaking GraphQL Host
+        Value: !GetAtt awsTutorialMatchmaking.Outputs.awsTutorialMatchmakingGraphQLHost
+        Export:
+            Name: !Sub '23:Matchmaking-GraphQL-Host'
     awsTutorialWebSocketMMODNSName:
         Condition: ShouldDeployWebSocketMMO
         Description: The DNSName of the WebSocket MMO Server
-        Value: !If
-            - ShouldDeployGameServer
-            - !GetAtt awsTutorialWebSocketMMOStackWithGameServer.Outputs.awsTutorialWebSocketMMODNSName
-            - !GetAtt awsTutorialWebSocketMMOStackWithoutGameServer.Outputs.awsTutorialWebSocketMMODNSName
-    awsTutorialEmbeddedVoiceChatStunTurnHost:
+        Value: !GetAtt awsTutorialWebSocketMMOStackWithGameServer.Outputs.awsTutorialWebSocketMMODNSName
+        Export:
+            Name: !Sub '24:WSMMO-Host'
+    awsTutorialEmbeddedVoiceChatIpAddress:
         Condition: ShouldDeployWebSocketMMO
-        Description: The host of the Embedded Voice Chat Stun / turn Server
+        Description: The ip address of voice chat server
+        Value: !GetAtt awsTutorialWebSocketMMOStackWithGameServer.Outputs.awsTutorialEmbeddedVoiceChatIpAddress
+        Export:
+            Name: !Sub '25:EmbeddedVoiceChat-Ip-Address'
+    awsTutorialSteamOAuthEC2InstanceIpAddress:
+        Description: The ip address of the Steam OAuth Server, add it to Whitelisted IPs of steam web api key management
         Value: !If
-            - ShouldDeployGameServer
+            - ShouldUseSteamOAuth
             - !GetAtt awsTutorialWebSocketMMOStackWithGameServer.Outputs.awsTutorialEmbeddedVoiceChatIpAddress
-            - !GetAtt awsTutorialWebSocketMMOStackWithoutGameServer.Outputs.awsTutorialEmbeddedVoiceChatIpAddress
-    awsTutorialMatchmakingGraphQLHost:
-        Condition: ShouldDeployGameServer
-        Description: Matchmaking GraphQL Host
-        Value: !GetAtt awsTutorialMatchmaking.Outputs.awsTutorialMatchmakingGraphQLHost
-    awsTutorialMatchmakingGraphQLEndpoint:
-        Condition: ShouldDeployGameServer
-        Description: Matchmaking GraphQL Endpoint
-        Value: !GetAtt awsTutorialMatchmaking.Outputs.awsTutorialMatchmakingGraphQLEndpoint
+            - '-'
+        Export:
+            Name: !Sub '99:Steam-OAuth-Ip-Address'

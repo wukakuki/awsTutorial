@@ -1,0 +1,124 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: awsTutorial(GameLift part, Local Test AuthToken)
+Parameters:
+  ResourceNamePrefix:
+    Description: Prefix of resource name
+    Default: awstutorial
+    Type: String
+  FleetId:
+    Description: GameLift Fleet Id of the Fleet which is used to register computer
+    Type: String
+  FleetArn:
+    Description: GameLift Fleet Arn of the Fleet which is used to register computer
+    Type: String
+  LocalTestId:
+    Description: Use to renew the auth token for local test. Update the main stack and change this value to get a new auth token.
+    Type: String
+    Default: 1
+  Location:
+    Description: Location of the Compute which is used to register computer
+    Type: String
+  IpAddress:
+    Description: Ip address the Compute which is used to register computer
+    Type: String
+    Default: 127.0.0.1
+  BuildsBucketName:
+    Description: S3 bucket name of lambda function code
+    Type: String
+    Default: awstutorial-builds-ap-northeast-2
+  GetAuthTokenLambdaFunctionS3Key:
+    Description: S3 key of get auth token lambda function code
+    Type: String
+    Default: lambda_function/GameLift_LocalTest/GetAuthToken.py.zip
+Resources:
+  awsTutorialGetAuthTokenRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Join
+        - ''
+        - - !Ref ResourceNamePrefix
+          - _GetAuthToken_Role
+      Description: Role for getting AuthToken fot GameLift Local Test
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: !Join
+            - ''
+            - - !Ref ResourceNamePrefix
+              - _GetAuthToken_Policy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - gamelift:DeregisterCompute
+                  - gamelift:RegisterCompute
+                  - gamelift:DescribeCompute
+                  - gamelift:GetComputeAuthToken
+                Resource: '*'
+        - PolicyName: !Join
+            - ''
+            - - !Ref ResourceNamePrefix
+              - _GetAuthToken_Logs_Policy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: '*'
+  awsTutorialGetAuthTokenLambdaFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Join
+        - ''
+        - - !Ref ResourceNamePrefix
+          - _GetAuthToken_Lambda
+      Description: Lambda function for getting AuthToken fot GameLift Local Test
+      Architectures:
+        - arm64
+      Code:
+        S3Bucket: !Ref BuildsBucketName
+        S3Key: !Ref GetAuthTokenLambdaFunctionS3Key
+      Handler: GetAuthToken.lambda_handler
+      Role: !GetAtt awsTutorialGetAuthTokenRole.Arn
+      Runtime: python3.12
+  awsTutorialGetAuthToken:
+    Type: AWS::CloudFormation::CustomResource
+    DependsOn:
+      - awsTutorialGetAuthTokenLambdaFunction
+    Properties:
+      ServiceToken: !GetAtt awsTutorialGetAuthTokenLambdaFunction.Arn
+      FleetId: !Ref FleetId
+      IpAddress: !Ref IpAddress
+      Location: !Ref Location
+      LocalTestId: !Ref LocalTestId
+Outputs:
+  awsTutorialGameLiftLocalTestComputeName:
+    Description: Compute name for local test
+    Value: !GetAtt awsTutorialGetAuthToken.ComputeName
+    Export:
+      Name: !Sub 'awsTutorialGameLiftLocalTestComputeName'
+  awsTutorialGameLiftLocalTestAuthToken:
+    Description: Auth token for local test
+    Value: !GetAtt awsTutorialGetAuthToken.AuthToken
+    Export:
+      Name: !Sub 'awsTutorialGameLiftLocalTestAuthToken'
+  awsTutorialGameLiftLocalTestGameLiftServiceSdkEndpoint:
+    Description: Service sdk endpoint for local test
+    Value: !GetAtt awsTutorialGetAuthToken.GameLiftServiceSdkEndpoint
+    Export:
+      Name: !Sub 'awsTutorialGameLiftLocalTestGameLiftServiceSdkEndpoint'
+  awsTutorialGameLiftLocalTestAuthTokenExpirationTimestamp:
+    Description: Expiration timestamp for local test
+    Value: !GetAtt awsTutorialGetAuthToken.ExpirationTimestamp
+    Export:
+      Name: !Sub 'awsTutorialGameLiftLocalTestAuthTokenExpirationTimestamp'

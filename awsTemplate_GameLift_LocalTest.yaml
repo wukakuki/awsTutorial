@@ -1,0 +1,114 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: awsTutorial(GameLift part)
+Parameters:
+  ResourceNamePrefix:
+    Description: Prefix of resource name
+    Default: awstutorial
+    Type: String
+Resources:
+  awsTutorialLocalTestLocation:
+    Type: AWS::GameLift::Location
+    Properties:
+      LocationName: !Join
+        - ''
+        - - custom-
+          - !Ref ResourceNamePrefix
+          - -GameLift-LocalTestLocation
+      Tags:
+        - Key: Usage
+          Value: Youtube Streamer
+  awsTutorialLocalTestFleet:
+    Type: AWS::GameLift::Fleet
+    DependsOn: awsTutorialLocalTestLocation
+    Properties:
+      Name: !Join
+        - ''
+        - - !Ref ResourceNamePrefix
+          - _GameLift_LocalTestFleet
+      Description: awsTutorial Fleet
+      ComputeType: ANYWHERE
+      Locations:
+        - Location: !Join
+            - ''
+            - - custom-
+              - !Ref ResourceNamePrefix
+              - -GameLift-LocalTestLocation
+          LocationCapacity:
+            DesiredEC2Instances: 1
+            MaxSize: 1
+            MinSize: 0
+  awsTutorialLocalTestAlias:
+    Type: AWS::GameLift::Alias
+    Properties:
+      Name: !Join
+        - ''
+        - - !Ref ResourceNamePrefix
+          - _LocalTestAlias
+      Description: awsTutorial Alias
+      RoutingStrategy:
+        FleetId: !Ref awsTutorialLocalTestFleet
+        Type: SIMPLE
+  awsTutorialLocalTestGameSessionQueue:
+    Type: AWS::GameLift::GameSessionQueue
+    Properties:
+      Name: !Join
+        - ''
+        - - !Ref ResourceNamePrefix
+          - -LocalTestQueue
+      Destinations:
+        - DestinationArn: !Sub "arn:aws:gamelift:${AWS::Region}:${AWS::AccountId}:alias/${awsTutorialLocalTestAlias}"
+      PlayerLatencyPolicies:
+        - MaximumIndividualPlayerLatencyMilliseconds: 500
+          PolicyDurationSeconds: 30
+      PriorityConfiguration:
+        PriorityOrder: 
+          - LATENCY
+          - COST
+      TimeoutInSeconds: 60
+      Tags:
+        - Key: Usage
+          Value: Youtube Streamer
+Metadata:
+  AWS::Composer::Groups:
+    Group1:
+      Label: GameLift
+      Members:
+        - awsTutorialGameLiftRole
+        - awsTutorialFleet
+        - awsTutorialAlias
+Outputs:
+  awsTutorialLocalTestLocationName:
+    Description: GameLift Location Name
+    Value: !Join
+      - ''
+      - - custom-
+        - !Ref ResourceNamePrefix
+        - -GameLift-LocalTestLocation
+    Export:
+      Name: !Sub 'awsTutorialLocalTestLocationName'
+  awsTutorialLocalTestFleetId:
+    Description: GameLift Fleet ID
+    Value: !Ref awsTutorialLocalTestFleet
+    Export:
+      Name: !Sub 'awsTutorialLocalTestFleetId'
+  awsTutorialLocalTestFleetArn:
+    Description: GameLift Fleet Arn
+    Value: !GetAtt awsTutorialLocalTestFleet.FleetArn
+    Export:
+      Name: !Sub 'awsTutorialLocalTestFleetArn'
+  awsTutorialLocalTestAliasId:
+    Description: GameLift Alias ID
+    Value: !Ref awsTutorialLocalTestAlias
+    Export:
+      Name: !Sub 'awsTutorialLocalTestAliasId'
+  awsTutorialLocalTestGameSessionQueueName:
+    Description: GameLift Game Session Queue Name
+    Value: !GetAtt awsTutorialLocalTestGameSessionQueue.Name
+    Export:
+      Name: !Sub 'awsTutorialLocalTestGameSessionQueueName'
+  awsTutorialLocalTestGameSessionQueueArn:
+    Description: GameLift Game Session Queue Arn
+    Value: !GetAtt awsTutorialLocalTestGameSessionQueue.Arn
+    Export:
+      Name: !Sub 'awsTutorialLocalTestGameSessionQueueArn'
