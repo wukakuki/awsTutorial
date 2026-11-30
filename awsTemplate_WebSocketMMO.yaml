@@ -3,42 +3,16 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: awsTutorial(WebSocket MMO part)
 Mappings:
     AMIRegionMappings:
-        ap-south-1:
-            AMI: ami-0b83622374746a33b
-        eu-north-1:
-            AMI: ami-076749970594b0f00
-        eu-west-3:
-            AMI: ami-035519b7d307c6ff8
-        eu-west-2:
-            AMI: ami-09fc9b41dec821f43
-        eu-west-1:
-            AMI: ami-0ef89d60b2416d488
-        ap-northeast-3:
-            AMI: ami-0128b5d40f590c31c
         ap-northeast-2:
             AMI: ami-06ba582edc205e0c6
         ap-northeast-1:
-            AMI: ami-0d309b1dc749680aa
-        ca-central-1:
-            AMI: ami-0104d2a90b1f8b8fe
-        sa-east-1:
-            AMI: ami-0e65f87ce92a4036b
-        ap-east-1:
-            AMI: ami-06b25efea16f5ecb6
-        ap-southeast-1:
-            AMI: ami-01ca4aca1637e1968
-        ap-southeast-2:
-            AMI: ami-0b27bb78e9784a5d9
-        eu-central-1:
-            AMI: ami-0ea893d9412e85a44
+            AMI: ami-0bcb926b6af27d710
         us-east-1:
-            AMI: ami-067d6153e806055c7
-        us-east-2:
-            AMI: ami-0144e7ebb6d798bd0
+            AMI: ami-04f281f8487f67ea4
         us-west-1:
-            AMI: ami-0de5a8e6559065caf
-        us-west-2:
-            AMI: ami-08f984b5ffe7acc95
+            AMI: ami-0b51552ac50121ca1
+        eu-west-3:
+            AMI: ami-082fd33ca0e479fa3
 Parameters:
     ResourceNamePrefix:
         Description: Prefix of resource name
